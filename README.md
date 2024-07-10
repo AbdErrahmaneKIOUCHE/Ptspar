@@ -29,3 +29,5 @@ ptSpar is a C++ program implementing a Neighborhood-Preserving Graph Sparsificat
 ```bash
 ./ptSpar --input myGraph.txt --output_file compressedGraph.txt --directed true --algorithm Random --depth 2 --proportions 0.5 0.5
 ```
+## Datasets : 
+you can download them from : https://drive.google.com/file/d/1mNmB8hG6LtvWn3fwNp-U5GIF0xcztdtL/view?usp=drive_link
