@@ -1,0 +1,8 @@
+ptSpar - Neighborhood-preserving graph sparsification
+
+Copyright 2021-2026 Abd Errahmane Kiouche
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+The software has no third-party code dependency; it only uses the C++
+standard library (and OpenMP, when available). The Python scripts use
+NumPy and SciPy (BSD licences), which are not distributed with it.

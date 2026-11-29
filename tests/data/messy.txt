@@ -1,0 +1,9 @@
+% comments, blank lines, self-loops, duplicates and commas are accepted
+# u v
+
+10 20
+20 10
+10,30
+30 30
+20	30
+30 40 0.5 1600000000
