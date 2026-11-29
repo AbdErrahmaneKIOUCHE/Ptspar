@@ -1,0 +1,36 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite the paper below."
+title: "ptSpar: neighborhood-preserving graph sparsification"
+version: 2.0.0
+license: Apache-2.0
+repository-code: "https://github.com/AbdErrahmaneKIOUCHE/Ptspar"
+authors:
+  - family-names: Kiouche
+    given-names: Abd Errahmane
+  - family-names: Baste
+    given-names: Julien
+  - family-names: Haddad
+    given-names: Mohammed
+  - family-names: Seba
+    given-names: Hamida
+  - family-names: Bonifati
+    given-names: Angela
+preferred-citation:
+  type: article
+  title: "Neighborhood-Preserving Graph Sparsification"
+  authors:
+    - family-names: Kiouche
+      given-names: Abd Errahmane
+    - family-names: Baste
+      given-names: Julien
+    - family-names: Haddad
+      given-names: Mohammed
+    - family-names: Seba
+      given-names: Hamida
+    - family-names: Bonifati
+      given-names: Angela
+  journal: "Proceedings of the VLDB Endowment"
+  volume: 17
+  issue: 13
+  year: 2024
+  doi: "10.14778/3704965.3704988"
