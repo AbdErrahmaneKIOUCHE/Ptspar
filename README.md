@@ -1,30 +1,39 @@
-# ptSpar — Neighborhood-Preserving Graph Sparsification
+# ptSpar
 
-Reference implementation of **(p, t)-sparsification**, introduced in:
+**(p, t)-Spar**sification: neighborhood-preserving sparsification of large graphs.
 
-> Abd Errahmane Kiouche, Julien Baste, Mohammed Haddad, Hamida Seba, Angela Bonifati.
-> **Neighborhood-Preserving Graph Sparsification.** *Proceedings of the VLDB Endowment (PVLDB)*, 17(13), 2024.
-> DOI [10.14778/3704965.3704988](https://doi.org/10.14778/3704965.3704988) ·
-> open access: [hal-04705442](https://hal.science/hal-04705442) ·
-> proofs and complexity analysis: [supplementary material](docs/Supplementary_material.pdf)
+[![CI](https://github.com/AbdErrahmaneKIOUCHE/Ptspar/actions/workflows/ci.yml/badge.svg)](https://github.com/AbdErrahmaneKIOUCHE/Ptspar/actions/workflows/ci.yml)
+[![Paper](https://img.shields.io/badge/PVLDB-10.14778%2F3704965.3704988-blue)](https://doi.org/10.14778/3704965.3704988)
+
+This repository contains the reference implementation of $(p, t)$-sparsification, introduced in
+
+> A. E. Kiouche, J. Baste, M. Haddad, H. Seba, A. Bonifati.
+> **Neighborhood-Preserving Graph Sparsification.**
+> *Proceedings of the VLDB Endowment (PVLDB)* 17(13), 2024. [10.14778/3704965.3704988](https://doi.org/10.14778/3704965.3704988)
+> · open access: [hal-04705442](https://hal.science/hal-04705442)
+> · proofs and complexity analysis: [supplementary material](docs/Supplementary_material.pdf)
 
 ptSpar removes edges from a graph while guaranteeing, for **every** node, that a chosen proportion of its
 neighbours stays reachable within a few hops. The sparsified graph (the *skeleton*) can replace the original
 graph in tasks that rely on local neighbourhoods — reachability and shortest-path queries, node embedding,
 node and graph classification — and the user controls the trade-off between size and information loss with
-two parameters, `p` and `t`.
+two parameters, $p$ and $t$.
 
-**Contents:**
-[The method](#the-method) ·
-[Installation](#installation) ·
-[Quick start](#quick-start) ·
-[Command-line reference](#command-line-reference) ·
-[Exact and LP orderings](#exact-ilp-and-lp-orderings) ·
-[Evaluation](#evaluating-a-sparsified-graph) ·
-[Reproducing the paper](#reproducing-the-experiments-of-the-paper) ·
-[Reproducibility](#reproducibility-guarantees) ·
-[Changes since v1](#changes-with-respect-to-the-first-version) ·
-[Citation](#citation)
+---
+
+## Contents
+
+- [The method](#the-method)
+- [Repository layout](#repository-layout)
+- [Installation](#installation)
+- [Quick start](#quick-start)
+- [Command-line reference](#command-line-reference)
+- [Exact (ILP) and LP orderings](#exact-ilp-and-lp-orderings)
+- [Evaluating a sparsified graph](#evaluating-a-sparsified-graph)
+- [Reproducing the experiments of the paper](#reproducing-the-experiments-of-the-paper)
+- [Reproducibility guarantees](#reproducibility-guarantees)
+- [Changes with respect to the first version](#changes-with-respect-to-the-first-version)
+- [Citation](#citation)
 
 ---
 
@@ -32,43 +41,66 @@ two parameters, `p` and `t`.
 
 ### (p, t)-sparsification
 
-Let `G = (V, E)` be a graph, `t ≥ 1` an integer and `p(1) ≤ p(2) ≤ … ≤ p(t)` proportions in `[0, 1]`.
-A **(p, t)-sparsification** of `G` is a subgraph `Gs = (V, Es)`, `Es ⊆ E`, such that
+Let $G = (V, E)$ be a graph, $t \ge 1$ an integer and $p(1) \le p(2) \le \dots \le p(t)$ proportions in $[0, 1]$.
+We write $N_G(u)$ for the neighbours of a node $u$ in $G$ and $N^i_G(u)$ for the nodes at distance at most $i$ from
+$u$ in $G$. A **$(p, t)$-sparsification** of $G$ is a subgraph $G_s = (V, E_s)$ with $E_s \subseteq E$ such that
 
-> for every node `u` and every `1 ≤ i ≤ t`, at least `p(i) · deg(u)` of the neighbours of `u` in `G`
-> are at distance at most `i` from `u` in `Gs`.
+```math
+\forall u \in V,\ \forall i \in \{1, \dots, t\} : \qquad \left| N^i_{G_s}(u) \cap N_G(u) \right| \;\ge\; p(i) \cdot \left| N_G(u) \right| ,
+```
 
-For example, with `t = 2` and `p = (0.5, 1.0)`, every node keeps at least half of its neighbours as direct
-neighbours, and all its other neighbours are reachable in two hops. Some consequences:
+i.e. for every node $u$ and every $i \le t$, at least a proportion $p(i)$ of the neighbours of $u$ in $G$ are at
+distance at most $i$ from $u$ in $G_s$. For example, with $t = 2$ and $p = (0.5, 1)$, every node keeps at least half
+of its neighbours as direct neighbours, and all its other neighbours are reachable in two hops. Some consequences:
 
-* if `p(t) = 1`, every edge `uv` of `G` is replaced by a path of length at most `t` in `Gs`: connectivity and
-  reachability are fully preserved and every distance is stretched by a factor at most `t`
-  (`Gs` is a `t`-spanner);
-* `|Es| ≥ p(1) · |E|` (handshaking lemma), and smaller `p` values give smaller skeletons;
-* finding a minimum (p, t)-sparsification is NP-hard for `t ≥ 2` (Theorem 1, by reduction from `k`-spanners).
+* if $p(t) = 1$, every edge $uv \in E$ is replaced by a path of length at most $t$ in $G_s$: connectivity and
+  reachability are fully preserved and $d_{G_s}(x, y) \le t \cdot d_G(x, y)$ for all nodes $x, y$
+  ($G_s$ is a $t$-spanner of $G$);
+* $\left\vert E_s \right\vert \ge p(1) \cdot \left\vert E \right\vert$ (handshaking lemma), and smaller values of $p$ give smaller skeletons;
+* finding a minimum $(p, t)$-sparsification is NP-hard for $t \ge 2$ (Theorem 1, by reduction from $k$-spanners).
 
 ### The ptSpar algorithm (Algorithm 1)
 
-ptSpar processes the edges one by one in a given order. It maintains `G'`, the graph of the edges processed so
-far, and the skeleton `Gs`. When edge `uv` arrives, it is added to `G'`; it is **kept** in `Gs` only if,
-without it, `u` or `v` would violate a neighbourhood constraint with respect to `G'` (checked with a BFS of depth
-`t` in `Gs` from `u` and from `v`). The output is always a valid (p, t)-sparsification (Theorem 2), and for every
-graph there exists an edge order for which it is optimal (Theorem 3) — the quality therefore depends on the
-**edge ordering**:
+ptSpar processes the edges one by one in a given order $E^\pi$. It maintains $G'$, the graph of the edges processed
+so far, and the skeleton $G_s$, both initially without edges. When the edge $uv$ arrives, it is added to $G'$, and
+it is **kept** in $G_s$ if and only if, without it, $u$ or $v$ would violate a constraint with respect to $G'$:
+
+```math
+\exists\, w \in \{u, v\},\ \exists\, i \in \{1, \dots, t\} : \qquad \left| N^i_{G_s}(w) \cap N_{G'}(w) \right| \;<\; p(i) \cdot \left| N_{G'}(w) \right| ,
+```
+
+which is tested with a breadth-first search of depth $t$ in $G_s$ from $u$ and from $v$. The output is always a valid
+$(p, t)$-sparsification (Theorem 2), and for every graph there is an edge order for which it is optimal
+(Theorem 3): the quality of the result depends on the **edge ordering**.
 
 | Ordering | `--algorithm` | Description | Cost |
 |---|---|---|---|
-| Random (Alg. 2) | `random` | uniformly random order | `O(\|E\|)` + ptSpar `O(\|E\| d^t)` |
-| Edge centrality (Alg. 3) | `centrality` | edges with many short alternative paths between their endpoints first | `O(\|E\| (d^t + log \|E\|))` |
-| Simulated annealing (Alg. 4) | `annealing` | searches orders by random swaps, keeps the one giving the smallest skeleton (`T0 = 10`, `N = 1000`, `α = 0.99`) | `N` runs of ptSpar |
-| Exact ILP / LP relaxation (Sec. 4.1) | `score` + [`python/lp_order.py`](python/lp_order.py) | order by the values `x_e` of the integer program (exact) or of its relaxation | exponential / polynomial |
+| Random (Alg. 2) | `random` | uniformly random order | $O(\left\vert E \right\vert)$, then ptSpar in $O(\left\vert E \right\vert\, d^t)$ |
+| Edge centrality (Alg. 3) | `centrality` | decreasing centrality score $s(e)$ (below) | $O(\left\vert E \right\vert\,(d^t + \log \left\vert E \right\vert))$ |
+| Simulated annealing (Alg. 4) | `annealing` | random swaps of edges, keeping the order that gives the smallest skeleton | $N$ runs of ptSpar |
+| Exact ILP / LP relaxation (Sec. 4.1) | `score` + [`python/lp_order.py`](python/lp_order.py) | decreasing value of $x_e$ in the integer program (exact) or in its relaxation | exponential / polynomial |
 
-`d` is the average degree. The random order is the fastest and the one used for large graphs in the paper; the
-centrality order offers the best quality/time trade-off; simulated annealing and the ILP are for small graphs.
+Here $d$ is the average degree. The random order is the fastest and the one used for large graphs in the paper;
+the centrality order offers the best quality/time trade-off; simulated annealing and the ILP are for small graphs.
 Directed graphs are supported (neighbourhoods are then out-neighbourhoods).
 
-Typical parameters (Section 5.2): `t = 2, p = (0.5, 1.0)` and `t = 3, p = (0.5, 0.7, 1.0)` give a good trade-off
-between sparsification ratio and entropy loss; `t = 2, p = (0.0, 0.5)` is the setting of the ordering comparison
+**Edge centrality.** The score of an edge $e = uv$ counts the alternative paths of length at most $t$ that join its
+endpoints (Equation 2 of the paper). As implemented, each path is counted through its last intermediate node:
+
+```math
+s(uv) \;=\; \left| \{ x \in N^{t-1}_{G - v}(u) \;:\; xv \in E \} \right| \;+\; \left| \{ x \in N^{t-1}_{G - u}(v) \;:\; xu \in E \} \right| ,
+```
+
+where $G - v$ is $G$ without the node $v$ (for $t = 1$ the depth $t - 1$ is replaced by 1). For $t = 2$, $s(uv)$ is
+twice the number of triangles that contain $uv$.
+
+**Simulated annealing.** Starting from a random order with temperature $T_0$, each of the $N$ iterations swaps
+random pairs of positions, runs ptSpar on the new order and accepts it if its skeleton is smaller, or otherwise with
+probability $\exp\big((\left\vert E_s^{\mathrm{cur}} \right\vert - \left\vert E_s^{\mathrm{new}} \right\vert)/T\big)$; then $T \leftarrow \alpha T$. The best
+order found is returned. Defaults: $T_0 = 10$, $N = 1000$, $\alpha = 0.99$ (as in the paper), two swaps per iteration.
+
+**Typical parameters** (Section 5.2): $t = 2,\ p = (0.5, 1)$ and $t = 3,\ p = (0.5, 0.7, 1)$ give a good trade-off
+between sparsification ratio and entropy loss; $t = 2,\ p = (0, 0.5)$ is the setting of the ordering comparison
 (Table 3).
 
 ## Repository layout
@@ -98,8 +130,8 @@ Dockerfile              pinned build and runtime environment
 
 ### Requirements
 
-* A C++17 compiler (tested with GCC 11.4; the CI also uses GCC 13) and CMake ≥ 3.14. OpenMP is optional (parallel trials, centrality scores
-  and verification); results are identical with or without it.
+* A C++17 compiler (tested with GCC 11.4; the CI also uses GCC 13) and CMake ≥ 3.14. OpenMP is optional (parallel
+  trials, centrality scores and verification); results are identical with or without it.
 * Python ≥ 3.9 with NumPy and SciPy ≥ 1.9 for the scripts of `python/` (versions used for this release are pinned in
   [`requirements.txt`](requirements.txt)).
 
@@ -167,12 +199,12 @@ ptspar --input GRAPH --output SPARSIFIED --depth T --proportions P1 ... PT [opti
 |---|---|---|
 | `-i`, `--input FILE` | *required* | edge list (see below) |
 | `-o`, `--output FILE` | *required* | sparsified edge list (`--output_file` is accepted) |
-| `-t`, `--depth T` | 2 (or the number of proportions) | number of hops `t ≥ 1` |
-| `-p`, `--proportions P…` | *required* | `p(1) … p(t)` in `[0, 1]`, non-decreasing |
+| `-t`, `--depth T` | 2 (or the number of proportions) | number of hops $t \ge 1$ |
+| `-p`, `--proportions P…` | *required* | $p(1), \dots, p(t) \in [0, 1]$, non-decreasing |
 | `-d`, `--directed [BOOL]` | false | directed graph (neighbourhoods are out-neighbourhoods) |
 | `-a`, `--algorithm NAME` | `random` | `random`, `centrality` (alias `greedy`), `annealing` (alias `sa`), `score` (alias `lp`) |
-| `--sa-iterations N`, `--sa-temperature T0`, `--sa-alpha A`, `--sa-swaps K` | 1000, 10, 0.99, 2 | simulated annealing parameters |
-| `-s`, `--seed S` | 42 | random seed; trial `i` uses a seed derived from `S` and `i` |
+| `--sa-iterations N`, `--sa-temperature T0`, `--sa-alpha A`, `--sa-swaps K` | 1000, 10, 0.99, 2 | simulated annealing: $N$, $T_0$, $\alpha$, swaps per iteration |
+| `-s`, `--seed S` | 42 | random seed; trial $i$ uses a seed derived from $S$ and $i$ |
 | `--trials N` | 1 | independent runs; the smallest skeleton is written (ties: lowest trial) |
 | `--threads N` | 1 | OpenMP threads, `0` = all cores. Trials run in parallel when `N > 1` and `--trials > 1` |
 | `--verify` | off | check every constraint on the result (exit code 3 if violated) |
@@ -181,7 +213,7 @@ ptspar --input GRAPH --output SPARSIFIED --depth T --proportions P1 ... PT [opti
 | `-q`, `--quiet` / `-v`, `--verbose` | | less / more logging (logs go to stderr) |
 
 **Input format.** One edge per line, `u v` or `u v score`, separated by spaces, tabs or commas; node ids are
-non-negative integers (up to 2^64 − 1, up to 2^32 − 1 distinct nodes). Lines starting with `#` or `%` and empty
+non-negative integers (below $2^{64}$, at most $2^{32} - 1$ distinct nodes). Lines starting with `#` or `%` and empty
 lines are ignored, as well as columns after the third one. Self-loops and repeated edges (for undirected graphs,
 `u v` and `v u` are the same edge) are removed, keeping the first occurrence. The third column is only used by
 `--algorithm score`, which processes edges by decreasing score (ties in file order).
@@ -193,8 +225,23 @@ violated constraint.
 
 ## Exact (ILP) and LP orderings
 
-[`python/lp_order.py`](python/lp_order.py) builds the integer linear program of Section 4.1 (one variable per edge
-and per simple path of length ≤ `t` joining adjacent nodes) and solves it with HiGHS through SciPy:
+[`python/lp_order.py`](python/lp_order.py) solves the integer linear program of Section 4.1 with HiGHS through SciPy.
+With $W_{uv}$ the simple paths of length at most $t$ joining the endpoints of an edge $uv$, $W^i_{uv}$ those of length
+at most $i$ and $W = \bigcup_{uv \in E} W_{uv}$, there is a binary variable $x_e$ per edge ($x_e = 1$ iff
+$e \in E_s$) and $x_w$ per path ($x_w = 1$ iff the path $w$ is used to reach a neighbour):
+
+```math
+\begin{aligned}
+\min \quad & \sum_{e \in E} x_e \\
+\text{s.t.} \quad & \sum_{v \in N(u)} \; \sum_{w \in W^i_{uv}} x_w \;\ge\; p(i) \cdot \left\vert N(u) \right\vert && \forall u \in V,\ \forall i \in \{1, \dots, t\} \\
+& \sum_{w \in W_{uv}} x_w \;\le\; 1 && \forall uv \in E \\
+& x_w \;\le\; x_e && \forall w \in W,\ \forall e \in w \\
+& x_e,\, x_w \in \{0, 1\} && \forall e \in E,\ \forall w \in W
+\end{aligned}
+```
+
+`--mode ilp` solves it exactly; `--mode lp` solves its linear relaxation ($0 \le x \le 1$). The output lists the
+edges by decreasing $x_e$ and is used by ptSpar as an ordering:
 
 ```bash
 # exact minimum (p, t)-sparsification (small graphs only), and the corresponding ordering
@@ -210,15 +257,20 @@ graphs only.
 
 ## Evaluating a sparsified graph
 
-[`python/evaluate.py`](python/evaluate.py) computes the metrics of Section 5:
+[`python/evaluate.py`](python/evaluate.py) computes the metrics of Section 5: the sparsification ratio (Eq. 1), the
+degree entropy of a graph and the entropy loss (Eqs. 3–4), and the trade-off utility of Section 5.2:
 
-| Metric | Definition |
-|---|---|
-| sparsification ratio | `Sr = (\|E\| − \|Es\|) / \|E\|` (Eq. 1) |
-| entropy loss | `Eloss = \|I(G) − I(Gs)\| / I(G)` with the degree entropy `I(G) = −Σ_u d(u)/D · log(d(u)/D)`, `D = Σ_u d(u)` (Eqs. 3–4) |
-| trade-off | `Tr = exp(−Eloss / Sr)` (Section 5.2) |
-| shortest paths (`--pairs N`) | mean relative increase of the distance over `N` random connected pairs (Table 6) |
-| reachability (`--pairs N`) | fraction of these pairs disconnected in `Gs` (Table 6) |
+```math
+S_r = \frac{\left\vert E \right\vert - \left\vert E_s \right\vert}{\left\vert E \right\vert}, \qquad
+I(G) = -\sum_{u \in V} \frac{d(u)}{D} \log \frac{d(u)}{D} \quad \text{with } D = \sum_{u \in V} d(u), \qquad
+E_{\mathrm{loss}} = \frac{\left| I(G) - I(G_s) \right|}{I(G)}, \qquad
+T_r = e^{-E_{\mathrm{loss}} / S_r} .
+```
+
+With `--pairs N`, it also draws $N$ random pairs $(x, y)$ connected in $G$ (seeded by `--seed`) and reports, as in
+Table 6, the mean relative increase of the shortest-path length $\big(d_{G_s}(x, y) - d_G(x, y)\big) / d_G(x, y)$ over
+the pairs still connected in $G_s$, and the failure rate of reachability queries, i.e. the fraction of pairs with
+$d_{G_s}(x, y) = \infty$.
 
 ```bash
 python3 python/evaluate.py --original graph.txt --sparsified sparsified.txt --pairs 10000 --seed 0 --json metrics.json
@@ -232,7 +284,7 @@ The paper uses 20 public datasets (Table 2). An archive of the preprocessed file
 [Google Drive](https://drive.google.com/file/d/1mNmB8hG6LtvWn3fwNp-U5GIF0xcztdtL/view?usp=drive_link); the original
 sources are:
 
-| Dataset | \|V\| | \|E\| | Source |
+| Dataset | $\left\vert V \right\vert$ | $\left\vert E \right\vert$ | Source |
 |---|---|---|---|
 | CA-ASTROPH, CA-HEPTH | 18.8K / 9.9K | 198K / 26K | SNAP: [ca-AstroPh](https://snap.stanford.edu/data/ca-AstroPh.html), [ca-HepTh](https://snap.stanford.edu/data/ca-HepTh.html) |
 | LIVEJOURNAL | 4.0M | 34.7M | SNAP: [com-LiveJournal](https://snap.stanford.edu/data/com-LiveJournal.html) |
@@ -246,16 +298,16 @@ sources are:
 | SYNTH1, SYNTH2, SYNTH3 | 20 / 50 / 100 | 60 / 350 / 1.4K | 30 random graphs each, see below |
 
 Convert each graph to an edge list (`u v` per line) before running ptSpar. To rerun the synthetic experiments
-without the archive, `python3 python/generate_synthetic.py data/` produces 30 seeded random graphs `G(n, m)` with
-the sizes of SYNTH1–3 (not the exact graphs of the paper, but the same protocol).
+without the archive, `python3 python/generate_synthetic.py data/` produces 30 seeded random graphs $G(n, m)$ with the
+sizes of SYNTH1–3 (not the exact graphs of the paper, but the same protocol).
 
 ### Experiments
 
 | Paper | Setting | Command |
 |---|---|---|
-| Table 3 — edge orderings | `t = 2`, `p = (0.0, 0.5)`, ~30 runs per ordering, SA with `T0 = 10, N = 1000, α = 0.99` | `scripts/reproduce_orderings.sh -n 30 [-e] GRAPH...` |
-| Table 4 — parameters `p` and `t` | the 8 configurations of Table 4, random order | `scripts/reproduce_parameters.sh GRAPH...` |
-| Fig. 3, Table 6 — shortest paths and reachability | `t = 2`, `p = (0.5, 1.0)`, 10,000 random pairs | `scripts/reproduce_parameters.sh -P 10000 GRAPH...` (row `t2_p0.5_1.0`) |
+| Table 3 — edge orderings | $t = 2$, $p = (0, 0.5)$, about 30 runs per ordering, SA with $T_0 = 10$, $N = 1000$, $\alpha = 0.99$ | `scripts/reproduce_orderings.sh -n 30 [-e] GRAPH...` |
+| Table 4 — parameters $p$ and $t$ | the 8 configurations of Table 4, random order | `scripts/reproduce_parameters.sh GRAPH...` |
+| Fig. 3, Table 6 — shortest paths and reachability | $t = 2$, $p = (0.5, 1)$, 10,000 random pairs | `scripts/reproduce_parameters.sh -P 10000 GRAPH...` (row `t2_p0.5_1.0`) |
 | Table 5 — entropy loss | ptSpar column | `python3 python/evaluate.py` on the sparsified graphs |
 
 Each script writes the sparsified graphs and JSON reports to `results/` and prints a CSV summary
@@ -267,8 +319,8 @@ L-Spar, Simmelian and Quadrilateral Simmelian backbones, available in [NetworKit
 Salient backbone; SparRL), and the downstream learning pipelines of Section 5.5 (graph kernels with an SVM, GAT,
 node2vec), which consume the sparsified edge lists produced here.
 
-As a sanity check, here is the ordering protocol (30 runs, seed 42) on one regenerated graph of each of the
-first two synthetic sizes (`|Es|`, mean of the runs; exact = ILP optimum). The ranking is the one of Table 3:
+As a sanity check, here is the ordering protocol (30 runs, seed 42) on one regenerated graph of each of the first
+two synthetic sizes ($\left\vert E_s \right\vert$, mean of the runs; exact = ILP optimum). The ranking is the one of Table 3:
 
 | Graph | Random | Centrality | Annealing | Exact |
 |---|---|---|---|---|
@@ -289,8 +341,8 @@ first two synthetic sizes (`|Es|`, mean of the runs; exact = ILP optimum). The r
   `generate_synthetic.py` only relies on `random.random()`, whose sequence Python guarantees across versions.
 * **Faithfulness to the paper.** For the same edge order, the new implementation keeps exactly the same edges as
   the original code of the paper (checked on 768 configurations: random, scale-free and small-world graphs,
-  directed and undirected, `t = 1…4`, various `p`), and computes the same centrality scores for `t ≤ 2`. The ILP was
-  checked against brute force on small graphs.
+  directed and undirected, $t = 1, \dots, 4$, various $p$), and computes the same centrality scores for $t \le 2$.
+  The ILP was checked against brute force on small graphs.
 * **Tests.** `ctest` checks the constraints of the outputs of every ordering, determinism across thread counts,
   order replay, input cleaning, error handling, the optimality of the ILP and the evaluation metrics; the GitHub
   Actions workflow runs them with and without OpenMP.
@@ -307,15 +359,15 @@ The algorithms are those of the paper; the code was rewritten for correctness, s
 * **Build**: the documented command (`g++ -std=c++11 main.cpp …`) could not work (C++17 code, other source files
   and `-fopenmp` missing, missing `<cstdint>` with GCC ≥ 11). The project now uses CMake and has no dependency
   (Boost.Program_options was replaced by a small parser).
-* **Proportions**: the old format expected `t + 1` values (`p(0)`, unused, then `p(1) … p(t)`), so the documented
-  example `--depth 2 --proportions 0.5 0.5` crashed. `--proportions` now takes `p(1) … p(t)`; the old format is still
-  accepted (with a warning).
-* **Edge-centrality ordering**: for `t ≥ 3` the BFS was not depth-limited (a level counter was never incremented)
-  and explored the whole connected component, which changed the scores and cost `O(|E| |V|)`. Fixed; the scores are
-  unchanged for `t ≤ 2` (all the experiments of Table 3). Ties are now broken by input order.
+* **Proportions**: the old format expected $t + 1$ values, an unused $p(0)$ followed by $p(1), \dots, p(t)$, so
+  the documented example `--depth 2 --proportions 0.5 0.5` crashed. `--proportions` now takes $p(1), \dots, p(t)$;
+  the old format is still accepted (with a warning).
+* **Edge-centrality ordering**: for $t \ge 3$ the BFS was not depth-limited (a level counter was never incremented)
+  and explored the whole connected component, which changed the scores and cost $O(\left\vert E \right\vert \cdot \left\vert V \right\vert)$.
+  Fixed; the scores are unchanged for $t \le 2$ (all the experiments of Table 3). Ties are now broken by input order.
 * **Simulated annealing** ignored `--directed` (edges and checks were always undirected) and evaluated every
   accepted solution twice. Fixed; in addition the ptSpar decisions before the first swapped position are reused.
-  `T0`, `N`, `α` and the number of swaps are now options (defaults unchanged).
+  $T_0$, $N$, $\alpha$ and the number of swaps are now options (defaults unchanged).
 * **Input parsing**: comment or malformed lines produced garbage edges, and a missing score column was read as an
   uninitialised value. The reader now validates every line and reports errors with line numbers.
 * **Defaults**: the graph is undirected by default (previously `--directed true`), as in the paper. The constraint
@@ -324,7 +376,7 @@ The algorithms are those of the paper; the code was rewritten for correctness, s
   sets, early termination of the BFS once the remaining constraints are guaranteed. On a 1M-edge graph ptSpar is
   about 30× faster and uses 5× less memory than the first version, with identical output.
 * **LP/ILP script** (`src_pl_order/PL_order.py` → `python/lp_order.py`): command-line arguments instead of
-  hard-coded files, `t` and `p`; HiGHS (SciPy) instead of CyLP/CBC; path variables only for adjacent pairs (the
+  hard-coded files, $t$ and $p$; HiGHS (SciPy) instead of CyLP/CBC; path variables only for adjacent pairs (the
   original enumerated paths between all pairs of nodes, which does not change the optimum); zero MIP gap.
 * Licence files cleaned up (`LICENSE-Apache2.0` was an HTML page; the docopt notice referred to code that is not
   used).
