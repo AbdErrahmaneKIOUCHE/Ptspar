@@ -56,7 +56,7 @@ of its neighbours as direct neighbours, and all its other neighbours are reachab
 * if $p(t) = 1$, every edge $uv \in E$ is replaced by a path of length at most $t$ in $G_s$: connectivity and
   reachability are fully preserved and $d_{G_s}(x, y) \le t \cdot d_G(x, y)$ for all nodes $x, y$
   ($G_s$ is a $t$-spanner of $G$);
-* $\lvert E_s \rvert \ge p(1) \cdot \lvert E \rvert$ (handshaking lemma), and smaller values of $p$ give smaller skeletons;
+* $\left\vert E_s \right\vert \ge p(1) \cdot \left\vert E \right\vert$ (handshaking lemma), and smaller values of $p$ give smaller skeletons;
 * finding a minimum $(p, t)$-sparsification is NP-hard for $t \ge 2$ (Theorem 1, by reduction from $k$-spanners).
 
 ### The ptSpar algorithm (Algorithm 1)
@@ -75,8 +75,8 @@ $(p, t)$-sparsification (Theorem 2), and for every graph there is an edge order 
 
 | Ordering | `--algorithm` | Description | Cost |
 |---|---|---|---|
-| Random (Alg. 2) | `random` | uniformly random order | $O(\lvert E \rvert)$, then ptSpar in $O(\lvert E \rvert\, d^t)$ |
-| Edge centrality (Alg. 3) | `centrality` | decreasing centrality score $s(e)$ (below) | $O(\lvert E \rvert\,(d^t + \log \lvert E \rvert))$ |
+| Random (Alg. 2) | `random` | uniformly random order | $O(\left\vert E \right\vert)$, then ptSpar in $O(\left\vert E \right\vert\, d^t)$ |
+| Edge centrality (Alg. 3) | `centrality` | decreasing centrality score $s(e)$ (below) | $O(\left\vert E \right\vert\,(d^t + \log \left\vert E \right\vert))$ |
 | Simulated annealing (Alg. 4) | `annealing` | random swaps of edges, keeping the order that gives the smallest skeleton | $N$ runs of ptSpar |
 | Exact ILP / LP relaxation (Sec. 4.1) | `score` + [`python/lp_order.py`](python/lp_order.py) | decreasing value of $x_e$ in the integer program (exact) or in its relaxation | exponential / polynomial |
 
@@ -96,7 +96,7 @@ twice the number of triangles that contain $uv$.
 
 **Simulated annealing.** Starting from a random order with temperature $T_0$, each of the $N$ iterations swaps
 random pairs of positions, runs ptSpar on the new order and accepts it if its skeleton is smaller, or otherwise with
-probability $\exp\big((\lvert E_s^{\mathrm{cur}} \rvert - \lvert E_s^{\mathrm{new}} \rvert)/T\big)$; then $T \leftarrow \alpha T$. The best
+probability $\exp\big((\left\vert E_s^{\mathrm{cur}} \right\vert - \left\vert E_s^{\mathrm{new}} \right\vert)/T\big)$; then $T \leftarrow \alpha T$. The best
 order found is returned. Defaults: $T_0 = 10$, $N = 1000$, $\alpha = 0.99$ (as in the paper), two swaps per iteration.
 
 **Typical parameters** (Section 5.2): $t = 2,\ p = (0.5, 1)$ and $t = 3,\ p = (0.5, 0.7, 1)$ give a good trade-off
@@ -233,7 +233,7 @@ $e \in E_s$) and $x_w$ per path ($x_w = 1$ iff the path $w$ is used to reach a n
 ```math
 \begin{aligned}
 \min \quad & \sum_{e \in E} x_e \\
-\text{s.t.} \quad & \sum_{v \in N(u)} \; \sum_{w \in W^i_{uv}} x_w \;\ge\; p(i) \cdot \lvert N(u) \rvert && \forall u \in V,\ \forall i \in \{1, \dots, t\} \\
+\text{s.t.} \quad & \sum_{v \in N(u)} \; \sum_{w \in W^i_{uv}} x_w \;\ge\; p(i) \cdot \left\vert N(u) \right\vert && \forall u \in V,\ \forall i \in \{1, \dots, t\} \\
 & \sum_{w \in W_{uv}} x_w \;\le\; 1 && \forall uv \in E \\
 & x_w \;\le\; x_e && \forall w \in W,\ \forall e \in w \\
 & x_e,\, x_w \in \{0, 1\} && \forall e \in E,\ \forall w \in W
@@ -261,7 +261,7 @@ graphs only.
 degree entropy of a graph and the entropy loss (Eqs. 3–4), and the trade-off utility of Section 5.2:
 
 ```math
-S_r = \frac{\lvert E \rvert - \lvert E_s \rvert}{\lvert E \rvert}, \qquad
+S_r = \frac{\left\vert E \right\vert - \left\vert E_s \right\vert}{\left\vert E \right\vert}, \qquad
 I(G) = -\sum_{u \in V} \frac{d(u)}{D} \log \frac{d(u)}{D} \quad \text{with } D = \sum_{u \in V} d(u), \qquad
 E_{\mathrm{loss}} = \frac{\left| I(G) - I(G_s) \right|}{I(G)}, \qquad
 T_r = e^{-E_{\mathrm{loss}} / S_r} .
@@ -284,7 +284,7 @@ The paper uses 20 public datasets (Table 2). An archive of the preprocessed file
 [Google Drive](https://drive.google.com/file/d/1mNmB8hG6LtvWn3fwNp-U5GIF0xcztdtL/view?usp=drive_link); the original
 sources are:
 
-| Dataset | $\lvert V \rvert$ | $\lvert E \rvert$ | Source |
+| Dataset | $\left\vert V \right\vert$ | $\left\vert E \right\vert$ | Source |
 |---|---|---|---|
 | CA-ASTROPH, CA-HEPTH | 18.8K / 9.9K | 198K / 26K | SNAP: [ca-AstroPh](https://snap.stanford.edu/data/ca-AstroPh.html), [ca-HepTh](https://snap.stanford.edu/data/ca-HepTh.html) |
 | LIVEJOURNAL | 4.0M | 34.7M | SNAP: [com-LiveJournal](https://snap.stanford.edu/data/com-LiveJournal.html) |
@@ -320,7 +320,7 @@ Salient backbone; SparRL), and the downstream learning pipelines of Section 5.5 
 node2vec), which consume the sparsified edge lists produced here.
 
 As a sanity check, here is the ordering protocol (30 runs, seed 42) on one regenerated graph of each of the first
-two synthetic sizes ($\lvert E_s \rvert$, mean of the runs; exact = ILP optimum). The ranking is the one of Table 3:
+two synthetic sizes ($\left\vert E_s \right\vert$, mean of the runs; exact = ILP optimum). The ranking is the one of Table 3:
 
 | Graph | Random | Centrality | Annealing | Exact |
 |---|---|---|---|---|
@@ -363,7 +363,7 @@ The algorithms are those of the paper; the code was rewritten for correctness, s
   the documented example `--depth 2 --proportions 0.5 0.5` crashed. `--proportions` now takes $p(1), \dots, p(t)$;
   the old format is still accepted (with a warning).
 * **Edge-centrality ordering**: for $t \ge 3$ the BFS was not depth-limited (a level counter was never incremented)
-  and explored the whole connected component, which changed the scores and cost $O(\lvert E \rvert \cdot \lvert V \rvert)$.
+  and explored the whole connected component, which changed the scores and cost $O(\left\vert E \right\vert \cdot \left\vert V \right\vert)$.
   Fixed; the scores are unchanged for $t \le 2$ (all the experiments of Table 3). Ties are now broken by input order.
 * **Simulated annealing** ignored `--directed` (edges and checks were always undirected) and evaluated every
   accepted solution twice. Fixed; in addition the ptSpar decisions before the first swapped position are reused.
