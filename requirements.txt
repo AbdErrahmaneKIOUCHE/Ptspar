@@ -1,0 +1,4 @@
+# Python tools (python/lp_order.py, python/evaluate.py, python/summarize.py).
+# Exact versions used to test this release; SciPy >= 1.9 is required (HiGHS MILP).
+numpy==1.26.4
+scipy==1.12.0
