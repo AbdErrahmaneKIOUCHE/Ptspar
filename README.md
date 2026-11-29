@@ -56,7 +56,7 @@ of its neighbours as direct neighbours, and all its other neighbours are reachab
 * if $p(t) = 1$, every edge $uv \in E$ is replaced by a path of length at most $t$ in $G_s$: connectivity and
   reachability are fully preserved and $d_{G_s}(x, y) \le t \cdot d_G(x, y)$ for all nodes $x, y$
   ($G_s$ is a $t$-spanner of $G$);
-* $|E_s| \ge p(1) \cdot |E|$ (handshaking lemma), and smaller values of $p$ give smaller skeletons;
+* $\lvert E_s \rvert \ge p(1) \cdot \lvert E \rvert$ (handshaking lemma), and smaller values of $p$ give smaller skeletons;
 * finding a minimum $(p, t)$-sparsification is NP-hard for $t \ge 2$ (Theorem 1, by reduction from $k$-spanners).
 
 ### The ptSpar algorithm (Algorithm 1)
@@ -96,7 +96,7 @@ twice the number of triangles that contain $uv$.
 
 **Simulated annealing.** Starting from a random order with temperature $T_0$, each of the $N$ iterations swaps
 random pairs of positions, runs ptSpar on the new order and accepts it if its skeleton is smaller, or otherwise with
-probability $\exp\big((|E_s^{\mathrm{cur}}| - |E_s^{\mathrm{new}}|)/T\big)$; then $T \leftarrow \alpha T$. The best
+probability $\exp\big((\lvert E_s^{\mathrm{cur}} \rvert - \lvert E_s^{\mathrm{new}} \rvert)/T\big)$; then $T \leftarrow \alpha T$. The best
 order found is returned. Defaults: $T_0 = 10$, $N = 1000$, $\alpha = 0.99$ (as in the paper), two swaps per iteration.
 
 **Typical parameters** (Section 5.2): $t = 2,\ p = (0.5, 1)$ and $t = 3,\ p = (0.5, 0.7, 1)$ give a good trade-off
@@ -233,7 +233,7 @@ $e \in E_s$) and $x_w$ per path ($x_w = 1$ iff the path $w$ is used to reach a n
 ```math
 \begin{aligned}
 \min \quad & \sum_{e \in E} x_e \\
-\text{s.t.} \quad & \sum_{v \in N(u)} \; \sum_{w \in W^i_{uv}} x_w \;\ge\; p(i) \cdot |N(u)| && \forall u \in V,\ \forall i \in \{1, \dots, t\} \\
+\text{s.t.} \quad & \sum_{v \in N(u)} \; \sum_{w \in W^i_{uv}} x_w \;\ge\; p(i) \cdot \lvert N(u) \rvert && \forall u \in V,\ \forall i \in \{1, \dots, t\} \\
 & \sum_{w \in W_{uv}} x_w \;\le\; 1 && \forall uv \in E \\
 & x_w \;\le\; x_e && \forall w \in W,\ \forall e \in w \\
 & x_e,\, x_w \in \{0, 1\} && \forall e \in E,\ \forall w \in W
@@ -261,7 +261,7 @@ graphs only.
 degree entropy of a graph and the entropy loss (Eqs. 3–4), and the trade-off utility of Section 5.2:
 
 ```math
-S_r = \frac{|E| - |E_s|}{|E|}, \qquad
+S_r = \frac{\lvert E \rvert - \lvert E_s \rvert}{\lvert E \rvert}, \qquad
 I(G) = -\sum_{u \in V} \frac{d(u)}{D} \log \frac{d(u)}{D} \quad \text{with } D = \sum_{u \in V} d(u), \qquad
 E_{\mathrm{loss}} = \frac{\left| I(G) - I(G_s) \right|}{I(G)}, \qquad
 T_r = e^{-E_{\mathrm{loss}} / S_r} .
